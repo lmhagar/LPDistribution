@@ -484,7 +484,7 @@ find.lpc.pred <- function(samp0, samp1, n0, n1, l, plot.n, M = 10){
 ## load in colour palette
 cbb <- c("#000000", "#E69F00", "#56B4E9", "#009E73", "#F0E442", "#0072B2", "#D55E00", "#CC79A7")
 
-files <- c("l90_uninf_cond", "l90_inf_cond", "l90_uninf_pred", "l90_uninf_pred")
+files <- c("l90_uninf_cond", "l90_inf_cond", "l90_uninf_pred", "l90_inf_pred")
 titles <- c("Conditional (Diffuse Prior)", "Conditional (Informative Prior)", 
             "Predictive (Diffuse Prior)", "Predictive (Informative Prior)")
 low <- c(300, 300, 200, 200)

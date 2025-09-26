@@ -166,7 +166,7 @@ for (j in 1:length(n_vals)){
 }
 
 ## use function to approximate the LP curve using Algorithm 2
-## see file "01_sec5p1.R" for more detail
+## see file "01_sec6p1.R" for more detail
 find.lpc.cond <- function(samp0, samp1, n0, n1, l, plot.n){
   
   ## take the logarithm of the CI lengths
