@@ -1,21 +1,33 @@
 model {
 
- for (i in 1:n) {
-    # log-linear relationship for exponential rate
-    loglambda[i] <- gamma + beta * x[i]
-    lambda[i] <- exp(loglambda[i])
+  C <- 1000  # this just has to be large enough to ensure phi > 0
 
-    # log-likelihood contribution for participant i
-    loglik[i] <- delta[i] * loglambda[i] - lambda[i] * t[i]
-
-    # zeros-trick, where C is a large positive constant so phi > 0
-    phi[i] <- -loglik[i] + C
-    zeros[i] ~ dpois(phi[i])
-  }
-
-  # priors for coefficients
-  gamma ~ dnorm(mu_gamma, prec_gamma)
-  beta ~ dnorm(0, prec_beta)
-
+  comp1 <- sum(e_seg * log_h)
   
+  comp2 <- sum(e_x * beta)
+
+  exp_term <- pow(exp_x, beta)
+
+  comp3 <- h[1]*sum(e_t1 * exp_term)
+
+  comp4 <- h[2]*sum(e_t2 * exp_term)
+
+  comp5 <- h[3]*sum(e_t3 * exp_term)
+
+  comp6 <- h[4]*sum(e_t4 * exp_term)
+
+  phi <- comp3 + comp4 + comp5 + comp6 - comp1 - comp2 + C
+  zero ~ dpois(phi)
+
+  for (k in 1:K){
+    h[k] <- exp(log_h[k]) 
+  }
+  
+  # Priors for coefficient
+   beta ~ dnorm(mu_beta, prec_beta)
+
+  # Priors for baseline hazard
+  for (k in 1:K) {
+    log_h[k] ~ dnorm(mu_logh[k], prec_logh[k])
+  }
 }
