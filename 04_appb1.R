@@ -1,4 +1,4 @@
-## this code file is used to reproduce the results from Appendix C
+## this code file is used to reproduce the results from Appendix B.1
 
 ## load necessary packages
 require(foreach)
