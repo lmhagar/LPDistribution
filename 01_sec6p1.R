@@ -299,12 +299,12 @@ homosced.poa.unconditional <- function(delta, param.estimates, inverseI){
   return(data.frame(poa_est = thetahat, ci_low = LCL, ci_upp = UCL))
 }
 
-## this function is used to simualte data from the chosen model 
+## this function is used to simulate data from the chosen model 
 ## in Section 6.1; n is the number of participants, and r is the 
 ## number of replicates per measurement system; all other inputs
 ## coincide with the parameters from the first function in this file
-poa.sim <- function(n, r, mu = 2.32, alpha = 0, beta = 1.01, 
-                    sp = 1.2, s1 = 0.04, s2 = 0.1){
+poa.sim <- function(n, r, mu = 4.82, alpha = -0.01, beta = 1.01, 
+                    sp = 0.22, s1 = 0.06, s2 = 0.09){
   # generate measurand value and account for bias
   mu1 <- rep(rnorm(n, mu, sp), each = r)
   mu2 <- alpha + beta*mu1
@@ -317,7 +317,7 @@ poa.sim <- function(n, r, mu = 2.32, alpha = 0, beta = 1.01,
 }
 
 ## obtain the analytical approximations to the LP distribution
-## for various values of K (r); delta is the is the clinically acceptabel
+## for various values of K (r); delta is the is the clinically acceptable
 ## difference, r is the number of replicates, l is the target length for
 ## the CI, alpha defines the credible level, and x is a vector of 
 ## "eta" parameters
@@ -353,10 +353,10 @@ get.lpd <- function(delta, r, l, alpha, x){
 }
 
 ## get the parameters for the normal approximations to the LP distribution
-lpd.2 <- get.lpd(log(1.2), 2, 0.05, 0.05, c(2.32,0, 1.01,1.2, 0.04, 0.1))
-lpd.3 <- get.lpd(log(1.2), 3, 0.05, 0.05, c(2.32,0, 1.01,1.2, 0.04, 0.1))
-lpd.4 <- get.lpd(log(1.2), 4, 0.05, 0.05, c(2.32,0, 1.01,1.2, 0.04, 0.1))
-lpd.5 <- get.lpd(log(1.2), 5, 0.05, 0.05, c(2.32,0, 1.01,1.2, 0.04, 0.1))
+lpd.2 <- get.lpd(log(1.2), 2, 0.05, 0.05, c(4.82,-0.01, 1.01,0.22, 0.06, 0.09))
+lpd.3 <- get.lpd(log(1.2), 3, 0.05, 0.05, c(4.82,-0.01, 1.01,0.22, 0.06, 0.09))
+lpd.4 <- get.lpd(log(1.2), 4, 0.05, 0.05, c(4.82,-0.01, 1.01,0.22, 0.06, 0.09))
+lpd.5 <- get.lpd(log(1.2), 5, 0.05, 0.05, c(4.82,-0.01, 1.01,0.22, 0.06, 0.09))
 
 ## set up parallelization to estimate LP curve with naive simulation
 m <- 10000
@@ -422,7 +422,7 @@ for (j in 1:length(n_vals3)){
 
 ## repeat with four replicates
 rr <- 4
-n_vals4 <- seq(45, 105, 5)
+n_vals4 <- seq(40, 100, 5)
 for (j in 1:length(n_vals4)){
   n <- n_vals4[j]
   sim.res <- foreach(i=1:m, .combine=rbind,
@@ -446,7 +446,7 @@ for (j in 1:length(n_vals4)){
 
 ## repeat with five replicates
 rr <- 5
-n_vals5 <- seq(35, 80, 5)
+n_vals5 <- seq(30, 80, 5)
 for (j in 1:length(n_vals5)){
   n <- n_vals5[j]
   sim.res <- foreach(i=1:m, .combine=rbind,
@@ -529,19 +529,19 @@ l <- 0.05
 LPC <- NULL
 for (j in 1:length(n_vals2)){
   n <- n_vals2[j]
-  temp <- read.csv(paste0("poa2_r2_n_", n, ".csv"))
+  temp <- read.csv(paste0("poa1_r2_n_", n, ".csv"))
   LPC[j] <- mean(temp <= l)
 }
 LPC2 <- LPC
 
 ## get LP curve using Algorithm 2
-temp2.df <- find.lpc.cond(read.csv(paste0("poa2_r2_n_", 155, ".csv"))$V1,
-                          read.csv(paste0("poa2_r2_n_", 175, ".csv"))$V1,
+temp2.df <- find.lpc.cond(read.csv(paste0("poa1_r2_n_", 155, ".csv"))$V1,
+                          read.csv(paste0("poa1_r2_n_", 175, ".csv"))$V1,
                           155, 175, 0.05, seq(90, 220,1))
 
 ## combine different LP curve estimates into one data frame
 df2 <- data.frame(n = c(seq(90, 220, 5), seq(90, 220, 1), seq(90, 220, 1)),
-                  lc = c(LPC2, pnorm(seq(90, 220,1), 155.68,  21.57), temp2.df[,2]),
+                  lc = c(LPC2, pnorm(seq(90, 220,1), 155.37,  19.22), temp2.df[,2]),
                   curve = c(rep("C_Simulation", length(seq(90, 220, 5))),
                             rep("A_Theorem 1", length(seq(90, 220, 1))),
                             rep("B_Algorithm 2", length(seq(90, 220, 1)))))
@@ -571,24 +571,25 @@ plot2 <- ggplot(df2, aes(x=n)) + theme_bw() +
   ylim(0,1) + 
   theme(axis.title.y = element_text(margin = margin(t = 0, r = 10, b = 0, l = 0))) +
   theme(axis.title.x = element_text(margin = margin(t = 10, r = 0, b = 0, l = 0))) +
-  geom_hline(yintercept=0.8, lty = 2)
+  geom_hline(yintercept=0.8, lty = 2) +
+  scale_x_continuous(breaks = c(100, 140, 180, 220))
 
 ## repeat process for K = 3
 l <- 0.05
 LPC <- NULL
 for (j in 1:length(n_vals3)){
   n <- n_vals3[j]
-  temp <- read.csv(paste0("poa2_r3_n_", n, ".csv"))
+  temp <- read.csv(paste0("poa1_r3_n_", n, ".csv"))
   LPC[j] <- mean(temp <= l)
 }
 
-temp3.df <- find.lpc.cond(read.csv(paste0("poa2_r3_n_", 100, ".csv"))$V1,
-                          read.csv(paste0("poa2_r3_n_", 110, ".csv"))$V1,
+temp3.df <- find.lpc.cond(read.csv(paste0("poa1_r3_n_", 100, ".csv"))$V1,
+                          read.csv(paste0("poa1_r3_n_", 110, ".csv"))$V1,
                           100, 110, 0.05, seq(55,140,1))
 
 LPC3 <- LPC
 df3 <- data.frame(n = c(seq(55,140, 5), seq(55,140, 1), seq(55,140, 1)),
-                  lc = c(LPC3, pnorm(seq(55, 140,1), 100.01, 14.18), temp3.df[,2]),
+                  lc = c(LPC3, pnorm(seq(55, 140,1), 97.25, 12.49), temp3.df[,2]),
                   curve = c(rep("C_Simulation", length(seq(55,140, 5))),
                             rep("A_Theorem 1", length(seq(55,140, 1))),
                             rep("B_Algorithm 2", length(seq(55,140, 1)))))
@@ -614,27 +615,28 @@ plot3 <- ggplot(df3, aes(x=n)) + theme_bw() +
   ylim(0,1) + 
   theme(axis.title.y = element_text(margin = margin(t = 0, r = 10, b = 0, l = 0))) +
   theme(axis.title.x = element_text(margin = margin(t = 10, r = 0, b = 0, l = 0))) +
-  geom_hline(yintercept=0.8, lty = 2)
+  geom_hline(yintercept=0.8, lty = 2) +
+  scale_x_continuous(breaks = c(60, 85, 110, 135))
 
 ## repeat process for K = 4
 l <- 0.05
 LPC <- NULL
 for (j in 1:length(n_vals4)){
   n <- n_vals4[j]
-  temp <- read.csv(paste0("poa2_r4_n_", n, ".csv"))
+  temp <- read.csv(paste0("poa1_r4_n_", n, ".csv"))
   LPC[j] <- mean(temp <= l)
 }
 
-temp4.df <- find.lpc.cond(read.csv(paste0("poa2_r4_n_", 75, ".csv"))$V1,
-                          read.csv(paste0("poa2_r4_n_", 85, ".csv"))$V1,
-                          75, 85, 0.05, seq(45,105,1))
+temp4.df <- find.lpc.cond(read.csv(paste0("poa1_r4_n_", 70, ".csv"))$V1,
+                          read.csv(paste0("poa1_r4_n_", 80, ".csv"))$V1,
+                          70, 80, 0.05, seq(40,100,1))
 
 LPC4 <- LPC
-df4 <- data.frame(n = c(seq(45,105, 5), seq(45,105, 1), seq(45,105, 1)),
-                  lc = c(LPC4, pnorm(seq(45,105,1), 73.74, 10.58), temp4.df[,2]),
-                  curve = c(rep("C_Simulation", length(seq(45,105, 5))),
-                            rep("A_Theorem 1", length(seq(45,105, 1))),
-                            rep("B_Algorithm 2", length(seq(45,105, 1)))))
+df4 <- data.frame(n = c(seq(40,100, 5), seq(40,100, 1), seq(40,100, 1)),
+                  lc = c(LPC4, pnorm(seq(40,100,1), 70.86,  9.27), temp4.df[,2]),
+                  curve = c(rep("C_Simulation", length(seq(40,100, 5))),
+                            rep("A_Theorem 1", length(seq(40,100, 1))),
+                            rep("B_Algorithm 2", length(seq(40,100, 1)))))
 
 plot4 <- ggplot(df4, aes(x=n)) + theme_bw() +
   geom_line(aes(y = lc, color=as.factor(curve), linetype = as.factor(curve)), 
@@ -664,20 +666,20 @@ l <- 0.05
 LPC <- NULL
 for (j in 1:length(n_vals5)){
   n <- n_vals5[j]
-  temp <- read.csv(paste0("poa2_r5_n_", n, ".csv"))
+  temp <- read.csv(paste0("poa1_r5_n_", n, ".csv"))
   LPC[j] <- mean(temp <= l)
 }
 
-temp5.df <- find.lpc.cond(read.csv(paste0("poa2_r5_n_", 60, ".csv"))$V1,
-                          read.csv(paste0("poa2_r5_n_", 70, ".csv"))$V1,
-                          60, 70, 0.05, seq(35,80,1))
+temp5.df <- find.lpc.cond(read.csv(paste0("poa1_r5_n_", 55, ".csv"))$V1,
+                          read.csv(paste0("poa1_r5_n_", 65, ".csv"))$V1,
+                          55, 65, 0.05, seq(30,80,1))
 
 LPC5 <- LPC
-df5 <- data.frame(n = c(seq(35,80, 5), seq(35,80, 1), seq(35,80, 1)),
-                  lc = c(LPC5, pnorm(seq(35,80,1), 58.43,  8.46), temp5.df[,2]),
-                  curve = c(rep("C_Simulation", length(seq(35,80, 5))),
-                            rep("A_Theorem 1", length(seq(35,80, 1))),
-                            rep("B_Algorithm 2", length(seq(35,80, 1)))))
+df5 <- data.frame(n = c(seq(30,80, 5), seq(30,80, 1), seq(30,80, 1)),
+                  lc = c(LPC5, pnorm(seq(30,80,1), 55.75,  7.37), temp5.df[,2]),
+                  curve = c(rep("C_Simulation", length(seq(30,80, 5))),
+                            rep("A_Theorem 1", length(seq(30,80, 1))),
+                            rep("B_Algorithm 2", length(seq(30,80, 1)))))
 
 plot5 <- ggplot(df5, aes(x=n)) + theme_bw() +
   geom_line(aes(y = lc, color=as.factor(curve), linetype = as.factor(curve)), 
@@ -739,7 +741,7 @@ plot2.legend <- ggplot(df2, aes(x=n)) + theme_bw() +
 fig_final <- plot_grid(figp, get_legend(plot2.legend), ncol = 1, rel_heights = c(1.5, .1))
 
 # output as .pdf file for the article
-pdf(file = "Fig_PoA.pdf",   # The directory you want to save the file in
+pdf(file = "Fig_PoA2.pdf",   # The directory you want to save the file in
     width = 10.5, # The width of the plot in inches
     height = 6.5) # The height of the plot in inches
 
