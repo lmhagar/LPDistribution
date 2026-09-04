@@ -8,3 +8,5 @@ There are six R code files for this manuscript:
 - 04_appb1: reproduces the results in Appendix B.1 of the online supplement
 - 05_appb2: reproduces the results in Appendix B.2
 - 06_appb3: reproduces the results in Appendix B.3
+- 07_get_lpc_cond: functions that can readily be modified to implement Algorithm 2 under the conditional approach
+- 08_get_lpc_pred: functions that can readily be modified to implement Algorithm 2 under the predictive approach
