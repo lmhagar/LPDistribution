@@ -1,4 +1,4 @@
-## this code file is used to reproduce the results from Appendix B.3
+## this code file is used to reproduce the results from Appendix C.3
 
 ## load necessary packages
 library(prodlim)
@@ -29,7 +29,7 @@ prior_sd_super <- 10
 ## indicator of whether censored (surv.event)
 precompute_logpl <- function(surv.time, surv.event) {
   
-  ## reorder the data so that the earliest events come first
+  ## reorder the data so that the later times come first
   ord <- order(surv.time, decreasing = TRUE)
   time  <- surv.time[ord]
   event <- surv.event[ord]
@@ -65,7 +65,7 @@ logpl_fast_precomp <- function(pred, pre) {
     
     if (d_t > 0) {
       ## log denominator with correction
-      log_denom <- log(cum_risk[starts[k]]) + max_eta
+      log_denom <- log(cum_risk[ends[k]]) + max_eta
       
       loglik <- loglik + sum(eta[idx]*event[idx]) - d_t*log_denom
     }

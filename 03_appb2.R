@@ -1,4 +1,4 @@
-## this code file is used to reproduce the results from Section 6.3
+## this code file is used to reproduce the results from Appendix B.2
 
 ## load necessary packages
 require(qrng)
@@ -174,25 +174,44 @@ for (j in 1:length(ns)){
   
 }
 
-## get the Theorem 1 estimates of the LP distribution using a subset of the simulations
-mu_l <- 4*qnorm(0.975)^2*mean(sqrt(250)*read.csv(paste0("km_heavy_n_", 250, ".csv")
-                                                 )$V1[1:100]/(2*qnorm(0.975)))^2/150^2
-sigma_l <- 250*2*sd(read.csv(paste0("km_heavy_n_", 250, ".csv"))$V1[1:100])/150
+## implement the substitution to Theorem 1 to get the LP curve
+ns1 <- 250
+ns2 <- 400
+## let's get the new Theorem 1 approximations for the conditional approach
+Y_vec <- c(mean(read.csv(paste0("km_heavy_n_",ns1,".csv"))$V1[1:500]),
+           mean(read.csv(paste0("km_heavy_n_",ns2,".csv"))$V1[1:500]))
+Y_mat <- rbind(c(1/sqrt(ns1), 1/ns1^(0.75)),c(1/sqrt(ns2), 1/ns2^(0.75)))
+A1 <- solve(Y_mat, Y_vec)[1]
+C1 <- solve(Y_mat, Y_vec)[2]
 
+D1 <- var(read.csv(paste0("km_heavy_n_",ns1,".csv"))$V1[1:500])*ns1^(1.5)
 
-mu_l2 <- 4*qnorm(0.975)^2*mean(sqrt(250)*read.csv(paste0("km_light_n_", 250, ".csv")
-                                                  )$V1[1:100]/(2*qnorm(0.975)))^2/150^2
-sigma_l2 <- 250*2*sd(read.csv(paste0("km_light_n_", 250, ".csv"))$V1[1:100])/150
+ns1 <- 250
+ns2 <- 350
+## let's get the new Theorem 1 approximations for the conditional approach
+Y_vec <- c(mean(read.csv(paste0("km_light_n_",ns1,".csv"))$V1[1:500]),
+           mean(read.csv(paste0("km_light_n_",ns2,".csv"))$V1[1:500]))
+Y_mat <- rbind(c(1/sqrt(ns1), 1/ns1^(0.75)),c(1/sqrt(ns2), 1/ns2^(0.75)))
+A2 <- solve(Y_mat, Y_vec)[1]
+C2 <- solve(Y_mat, Y_vec)[2]
 
-## recreate the plot from Section 6.3
+D2 <- var(read.csv(paste0("km_light_n_",ns1,".csv"))$V1[1:500])*ns1^(1.5)
+
+Avec <- c(A1, A2)
+Cvec <- c(C1, C2)
+Dvec <- c(D1, D2)
+
+## function to estimate the LP curve given A, C, D, and x (the sample size)
+get.lpd.km <- function(x, A, C, D)
+{pnorm(150, A/sqrt(x) + C/x^(0.75), sqrt(D)/x^(0.75), lower.tail = TRUE)}
+
+## recreate the plot from Appendix B.2
 
 ## load in colour palette
 cbb <- c("#000000", "#E69F00", "#56B4E9", "#009E73", "#F0E442", "#0072B2", "#D55E00", "#CC79A7")
 
 files <- c("km_heavy", "km_light")
 titles <- c("Heavier Censoring", "Lighter Censoring")
-
-thm1.params <- rbind(c(mu_l, sigma_l), c(mu_l2, sigma_l2))
 
 l <- 150
 low <- c(50, 50)
@@ -211,7 +230,7 @@ for (ii in 1:2){
   temp.df <- find.lpc.cond(read.csv(paste0(files[ii],"_n_", n0s[ii], ".csv"))$V1 + rnorm(10000,0,0.25),
                            read.csv(paste0(files[ii],"_n_", n1s[ii], ".csv"))$V1 + rnorm(10000,0,0.25),
                            n0s[ii], n1s[ii], l, seq(low[ii], up[ii],1))
-  p.analytical <- pnorm(seq(low[ii], up[ii],1), thm1.params[ii,1],  thm1.params[ii,2]) 
+  p.analytical <- as.numeric(lapply(seq(low[ii], up[ii],1), get.lpd.km, A = Avec[ii], C = Cvec[ii], D = Dvec[ii])) 
   
   
   ## combine different LP curve estimates into one data frame
@@ -277,7 +296,7 @@ figp2.row1 <- plot_grid(plot22 + theme(plot.margin=unit(c(0.25,0.5,0.25,0.5),"cm
 fig_final2 <- plot_grid(figp2.row1, ggpubr::get_legend(plot32.legend), ncol = 1, rel_heights = c(0.75, .1))
 
 # output as .pdf file for the article
-pdf(file = "Fig_KM.pdf",   # The directory you want to save the file in
+pdf(file = "Fig_KM_Nov26.pdf",   # The directory you want to save the file in
     width = 10.5, # The width of the plot in inches
     height = 3.5) # The height of the plot in inches
 

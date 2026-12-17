@@ -225,7 +225,7 @@ for (j in 1:length(ns)){
   
 }
 
-## get a factor for the copula parameters to faciliate uniform uncertainty under the 
+## get a factor for the copula parameters to facilitate uniform uncertainty under the 
 ## predictive approach
 set.seed(1)
 factor <- sort(runif(10000, 1/3, 3))
@@ -333,40 +333,6 @@ lp.pred <- function(n, mu_ls, sigma_ls){
   mean(pnorm(n, mu_ls, sigma_ls))
 }
 
-## this function is used to estimate the LP distribution analytically using
-## quasi-Monte Carlo; the inputs are the same as genSamp() except for m, which is
-## the number of repetitions for quasi-Monte Carlo. 300 is the target length
-estLPD <- function(m, a = c(0.7328866, 0.7393241), 
-                   b = c(0.001382857, 0.001550043), 
-                   probs = c(0.37, 0.51), theta = c(1.8, 0.6), seed.input = 1){
-  
-  ## generate Sobol' sequence
-  sob <- sobol(m, d = 4, randomize = "digital.shift", seed = seed.input)
-  clay2 <- Clayton(sob[,1:2], theta = theta[2])
-  c2 <- qgamma(clay2[,1], a[2], b[2])
-  e2 <- ifelse(clay2[,2] < 1 - probs[2], 0, 1)
-  
-  ## repeat for the control intervention
-  clay1 <- Clayton(sob[, 3:4], theta = theta[2])
-  c1 <- qgamma(clay1[,1], a[1], b[1])
-  e1 <- ifelse(clay1[,2] < 1 - probs[1], 0, 1)
-  
-  ## compute expectation for theta
-  EX <- mean(e2*1000 - c2) - mean(e1*1000 - c1)
-  
-  lambda <- mean(((e2*1000 - c2) - (e1*1000 - c1))^2) - EX^2
-  mu_l <- 2*4*qnorm(0.95)^2*lambda/300^2
-  
-  ## now conmpute fourth moments to estimate tau
-  tau_num <- mean((0.25^(0.25)*0.1*0.1*((e2*1000 - c2) - (e1*1000 - c1) - EX))^4)
-  tau_den <- mean((0.01*0.01*((e2*1000 - c2) - (e1*1000 - c1)))^2) - 0.01^2*0.01^2*EX^2
-  tau <- tau_num/tau_den
-  sigma_l <- 2*4*qnorm(0.95)*sqrt(tau)/300
-  
-  return(c(mu_l, sigma_l))
-  
-}
-
 ## this function is used to generate from a Clayton copula
 ## using the conditional distribution method; the inputs are as follows:
 ## u: a matrix of points (2 columns) from the unit square
@@ -380,23 +346,79 @@ Clayton <- function(u, theta){
   return(uu)
 }
 
+## get the approximations based on Theorem 1
 
-## get analytical LP distribution under conditional approach
-res.cond <- estLPD(m = 2^18, seed.input = 1)
+## conditional approach, diffuse prior
+l <- 300
+ns1 <- 350
+ns2 <- 425
+## fit Lambda_r (A) and A_r (C)
+Y_vec <- c(mean(read.csv(paste0("bb_uninf_cond_n_",ns1,".csv"))$V1[1:500]),
+           mean(read.csv(paste0("bb_uninf_cond_n_",ns2,".csv"))$V1[1:500]))
+Y_mat <- rbind(c(1/sqrt(ns1), 1/ns1),c(1/sqrt(ns2), 1/ns2))
+A <- solve(Y_mat, Y_vec)[1]
+C <- solve(Y_mat, Y_vec)[2]
 
-write.csv(res.cond, "thm1_ana_cond.csv", row.names = FALSE)
+## fit tau_r (D)
+D <- var(read.csv(paste0("bb_uninf_cond_n_",ns1,".csv"))$V1[1:500])*ns1^2
+write.csv(x = c(A^2/l^2 + 2*C/l, 2*sqrt(D)/l), "thm1_uninf_cond.csv", row.names = FALSE)
 
-## analytical estimate of LP distribution for predictive approach
-tempFixed <- foreach(i=1:1000, .combine='rbind', .packages = c("copula", "qrng"),
-                     .options.snow=opts, .errorhandling = "remove") %dopar% {
-                       
-                       ## consider different values for the copula parameters
-                       estLPD(m = 2^18, seed.input = 1,
-                              theta = factor[(i-1)*10 + 5]*c(1.8, 0.6))
-                       
-                     }
+ns1 <- 350
+ns2 <- 275
+## fit Lambda_r (A) and A_r (C)
+Y_vec <- c(mean(read.csv(paste0("bb_inf_cond_n_",ns1,".csv"))$V1[1:500]),
+           mean(read.csv(paste0("bb_inf_cond_n_",ns2,".csv"))$V1[1:500]))
+Y_mat <- rbind(c(1/sqrt(ns1), 1/ns1),c(1/sqrt(ns2), 1/ns2))
+A <- solve(Y_mat, Y_vec)[1]
+C <- solve(Y_mat, Y_vec)[2]
 
-write.csv(tempFixed, paste0("thm1_ana_pred.csv"), row.names = FALSE)
+## fit tau_r (D)
+D <- var(read.csv(paste0("bb_inf_cond_n_",ns1,".csv"))$V1[1:500])*ns1^2
+write.csv(x = c(A^2/l^2 + 2*C/l, 2*sqrt(D)/l), "thm1_inf_cond.csv", row.names = FALSE)
+
+## repeat for the predictive approach; diffuse prior
+mus <- NULL
+sigmas <- NULL
+for (jj in 1:100){
+  ns1 <- 350
+  ns2 <- 450
+  ## fit Lambda_r (A) and A_r (C)
+  Y_vec <- c(mean(read.csv(paste0("bb_uninf_pred_n_",ns1,".csv"))$V1[((jj-1)*100 + 1):(jj*100)]),
+             mean(read.csv(paste0("bb_uninf_pred_n_",ns2,".csv"))$V1[((jj-1)*100 + 1):(jj*100)]))
+  Y_mat <- rbind(c(1/sqrt(ns1), 1/ns1),c(1/sqrt(ns2), 1/ns2))
+  A <- solve(Y_mat, Y_vec)[1]
+  C <- solve(Y_mat, Y_vec)[2]
+  
+  ## fit tau_r (D)
+  D <- var(read.csv(paste0("bb_uninf_pred_n_",ns1,".csv"))$V1[((jj-1)*100 + 1):(jj*100)][1:100])*ns1^2
+  mus[jj] <- A^2/l^2 + 2*C/l
+  sigmas[jj] <- 2*sqrt(D)/l
+}
+
+## save 100 parameter sets
+write.csv(cbind(mus, sigmas), "thm1_uninf_pred.csv", row.names = FALSE)
+
+## informative prior
+mus <- NULL
+sigmas <- NULL
+for (jj in 1:100){
+  ns1 <- 350
+  ns2 <- 275
+  ## fit Lambda_r (A) and A_r (C)
+  Y_vec <- c(mean(read.csv(paste0("bb_inf_pred_n_",ns1,".csv"))$V1[((jj-1)*100 + 1):(jj*100)]),
+             mean(read.csv(paste0("bb_inf_pred_n_",ns2,".csv"))$V1[((jj-1)*100 + 1):(jj*100)]))
+  Y_mat <- rbind(c(1/sqrt(ns1), 1/ns1),c(1/sqrt(ns2), 1/ns2))
+  A <- solve(Y_mat, Y_vec)[1]
+  C <- solve(Y_mat, Y_vec)[2]
+  
+  ## fit tau_r (D)
+  D <- var(read.csv(paste0("bb_inf_pred_n_",ns1,".csv"))$V1[((jj-1)*100 + 1):(jj*100)][1:100])*ns1^2
+  mus[jj] <- A^2/l^2 + 2*C/l
+  sigmas[jj] <- 2*sqrt(D)/l
+}
+
+## save 100 parameter sets
+write.csv(cbind(mus, sigmas), "thm1_inf_pred.csv", row.names = FALSE)
 
 ## recreate the plot from Section 6.2
 
@@ -408,9 +430,11 @@ titles <- c("Conditional (Diffuse Prior)", "Conditional (Informative Prior)",
             "Predictive (Diffuse Prior)", "Predictive (Informative Prior)")
 
 ## load in analytical approximations to the LP distribution
-thm1.params <- read.csv("thm1_ana_cond.csv")$x
+thm1.params <- rbind(read.csv("thm1_uninf_cond.csv")$x,
+                     read.csv("thm1_inf_cond.csv")$x)
 
-lpds <- read.csv(paste0("thm1_ana_pred.csv"))
+lpds <- cbind(read.csv(paste0("thm1_uninf_pred.csv")),
+              read.csv(paste0("thm1_inf_pred.csv")))
 
 l <- 300
 low <- c(200, 200, 200, 200)
@@ -430,12 +454,13 @@ for (ii in 1:4){
     temp.df <- find.lpc.cond(read.csv(paste0(files[ii],"_n_", n0s[ii], ".csv"))$V1,
                              read.csv(paste0(files[ii],"_n_", n1s[ii], ".csv"))$V1,
                              n0s[ii], n1s[ii], l, seq(low[ii], up[ii],1))
-    p.analytical <- pnorm(seq(low[ii], up[ii],1), thm1.params[1],  thm1.params[2]) 
+    p.analytical <- pnorm(seq(low[ii], up[ii],1), thm1.params[ii, 1],  thm1.params[ii, 2]) 
   } else {
     temp.df <- find.lpc.pred(read.csv(paste0(files[ii],"_n_", n0s[ii], ".csv"))$V1,
                              read.csv(paste0(files[ii],"_n_", n1s[ii], ".csv"))$V1,
                              n0s[ii], n1s[ii], l, seq(low[ii], up[ii],1))
-    p.analytical <- sapply(seq(low[ii], up[ii],1), lp.pred, mu_ls = lpds[,1], sigma_ls = lpds[,2])
+    p.analytical <- sapply(seq(low[ii], up[ii],1), lp.pred, mu_ls = lpds[,1 + 2*(ii-3)], 
+                           sigma_ls = lpds[,2 + 2*(ii-3)])
   }
   
   
@@ -506,7 +531,7 @@ figp2 <- plot_grid(figp2.row1, figp2.row2, nrow = 2)
 fig_final2 <- plot_grid(figp2, ggpubr::get_legend(plot52.legend), ncol = 1, rel_heights = c(1.5, .1))
 
 # output as .pdf file for the article
-pdf(file = "Fig_BB_Final.pdf",   # The directory you want to save the file in
+pdf(file = "Fig_BB_Nov26.pdf",   # The directory you want to save the file in
     width = 10.5, # The width of the plot in inches
     height = 6.5) # The height of the plot in inches
 
